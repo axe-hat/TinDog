@@ -1,4 +1,4 @@
-# OS generated files
+# OS
 .DS_Store
 Thumbs.db
 
@@ -10,15 +10,13 @@ npm-debug.log*
 node_modules/
 
 # Build output
-client/dist/
-server/dist/
+apps/*/dist/
 *.tsbuildinfo
+coverage/
 
-# Database
-server/data/*.db
-server/data/*.db-journal
-server/data/*.db-wal
-server/data/*.db-shm
+# Local photo storage (STORAGE_DRIVER=local) and test uploads
+apps/api/uploads/
+apps/api/.test-uploads/
 
 # Environment variables
 .env

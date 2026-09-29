@@ -1,25 +1,31 @@
 {
   "name": "tindog",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "TinDog - a full-stack dating app for dogs (React + Express + SQLite).",
+  "description": "TinDog - a horizontally scalable dating platform for dogs (React + Express + PostgreSQL + Redis + Socket.IO).",
   "workspaces": [
-    "server",
-    "client"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "install:all": "npm install",
-    "dev": "concurrently -n server,client -c magenta,cyan \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:server": "npm run dev --workspace server",
-    "dev:client": "npm run dev --workspace client",
-    "build": "npm run build --workspace client && npm run build --workspace server",
-    "seed": "npm run seed --workspace server",
-    "start": "npm run start --workspace server"
+    "dev": "concurrently -n api,worker,web -c magenta,yellow,cyan \"npm:dev:api\" \"npm:dev:worker\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace @tindog/api",
+    "dev:worker": "npm run dev:worker --workspace @tindog/api",
+    "dev:web": "npm run dev --workspace @tindog/web",
+    "db:migrate": "npm run db:migrate --workspace @tindog/api",
+    "db:seed": "npm run db:seed --workspace @tindog/api",
+    "infra:up": "docker compose up -d postgres redis minio minio-init",
+    "infra:down": "docker compose down",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @tindog/web && npm run build --workspace @tindog/api",
+    "start": "npm run start --workspace @tindog/api"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   }
 }
