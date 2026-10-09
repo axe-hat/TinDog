@@ -2,7 +2,7 @@
 # One image, two roles: `node apps/api/dist/server.js` (API + web) and
 # `node apps/api/dist/worker.js` (background jobs).
 
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -14,7 +14,7 @@ FROM deps AS build
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS prod-deps
+FROM node:24-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -22,7 +22,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --workspace @tindog/api
 
-FROM node:22-alpine AS runtime
+FROM node:24-alpine AS runtime
 ENV NODE_ENV=production PORT=4300
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
