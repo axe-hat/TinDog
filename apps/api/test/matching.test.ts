@@ -177,6 +177,31 @@ describe("messages", () => {
     await api().post(`/api/matches/${matchId}/messages`).set(bearer(stranger)).send({ body: "hi" }).expect(404);
   });
 
+  it("a retried demo-reply job does not post the reply twice", async () => {
+    const u = await signup();
+    const matchId = await matchedWithDemo(u);
+    const [demo] = await demoDogIds();
+    const sent = await api().post(`/api/matches/${matchId}/messages`).set(bearer(u)).send({ body: "Hello?" }).expect(201);
+    const job: JobData = { kind: "demo-reply", matchId, demoDogId: demo!, inReplyTo: sent.body.message.id };
+    // BullMQ runs the handler again when an attempt fails after the insert committed
+    await handleJob(job);
+    await handleJob(job);
+    const thread = await api().get(`/api/matches/${matchId}/messages`).set(bearer(u)).expect(200);
+    expect(thread.body.messages.map((m: { senderId: number }) => m.senderId)).toEqual([demo, u.me.dog.id, demo]);
+  });
+
+  it("demo replies to different messages are separate messages", async () => {
+    const u = await signup();
+    const matchId = await matchedWithDemo(u);
+    const [demo] = await demoDogIds();
+    for (const body of ["one", "two"]) {
+      const sent = await api().post(`/api/matches/${matchId}/messages`).set(bearer(u)).send({ body }).expect(201);
+      await handleJob({ kind: "demo-reply", matchId, demoDogId: demo!, inReplyTo: sent.body.message.id });
+    }
+    const thread = await api().get(`/api/matches/${matchId}/messages`).set(bearer(u)).expect(200);
+    expect(thread.body.messages).toHaveLength(5); // opener, one, reply, two, reply
+  });
+
   it("demo dogs reply through the background worker", async () => {
     const worker = new Worker<JobData>(QUEUE_NAME, (job) => handleJob(job.data), { connection: createRedis("test-worker") });
     try {

@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from "../src/lib/passwords.js";
 import { dogAvatarSvg } from "../src/lib/avatar.js";
 import { sniffImageType } from "../src/storage/index.js";
 import { utcDayBounds } from "../src/modules/usage.js";
+import { stableUuid } from "../src/lib/stableId.js";
 
 describe("geo", () => {
   const austin = { lat: 30.2672, lng: -97.7431 };
@@ -69,5 +70,14 @@ describe("quota day", () => {
     const { start, end } = utcDayBounds(new Date("2026-03-10T23:59:59Z"));
     expect(start.toISOString()).toBe("2026-03-10T00:00:00.000Z");
     expect(end.toISOString()).toBe("2026-03-11T00:00:00.000Z");
+  });
+});
+
+describe("stableUuid", () => {
+  it("is a valid version-5 UUID that only depends on its name", () => {
+    const id = stableUuid("demo-reply:42");
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(stableUuid("demo-reply:42")).toBe(id);
+    expect(stableUuid("demo-reply:43")).not.toBe(id);
   });
 });
