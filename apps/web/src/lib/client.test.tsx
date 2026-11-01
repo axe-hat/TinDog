@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { InfiniteData } from "@tanstack/react-query";
-import type { ChatMessage, ThreadResponse } from "@tindog/shared";
-import { mergeMessage } from "../hooks/useRealtime";
+import type { ChatMessage, MatchSummary, MatchesResponse, ThreadResponse } from "@tindog/shared";
+import { mergeMessage, removeMatch } from "../hooks/useRealtime";
 import { PricingCards } from "../components/PricingCards";
 import { timeAgo } from "./time";
 import { uuid } from "./uuid";
@@ -56,5 +56,24 @@ describe("PricingCards", () => {
     expect(screen.getByText("Current plan")).toBeTruthy();
     expect(screen.getByText("Switch to Mastiff")).toBeTruthy();
     expect(screen.getByText(/5 Matches Per Day/)).toBeTruthy();
+  });
+});
+
+describe("removeMatch", () => {
+  const summary = (id: number): MatchSummary => ({
+    id, dog: { id: id + 100, name: `Dog${id}`, breed: "Pug", city: "", photoUrl: "" }, lastMessage: null, lastMessageAt: "", createdAt: "",
+  });
+  const list = (...pages: number[][]): InfiniteData<MatchesResponse> => ({
+    pageParams: pages.map(() => undefined),
+    pages: pages.map((ids) => ({ matches: ids.map(summary), nextCursor: null })),
+  });
+
+  it("drops the unmatched conversation from whichever page holds it", () => {
+    const out = removeMatch(list([1, 2], [3, 4]), 3);
+    expect(out!.pages.map((p) => p.matches.map((m) => m.id))).toEqual([[1, 2], [4]]);
+  });
+
+  it("leaves an empty cache alone", () => {
+    expect(removeMatch(undefined, 1)).toBeUndefined();
   });
 });

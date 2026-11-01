@@ -155,6 +155,17 @@ export async function sendMessage(dogId: number, plan: PlanId, matchId: number, 
 }
 
 export async function unmatch(dogId: number, matchId: number): Promise<void> {
-  const { rowCount } = await pool.query("DELETE FROM matches WHERE id = $1 AND (dog_a = $2 OR dog_b = $2)", [matchId, dogId]);
-  if (!rowCount) throw notFound("Match not found");
+  const { rows } = await pool.query<{ dog_a: number; dog_b: number }>(
+    "DELETE FROM matches WHERE id = $1 AND (dog_a = $2 OR dog_b = $2) RETURNING dog_a, dog_b",
+    [matchId, dogId],
+  );
+  const removed = rows[0];
+  if (!removed) throw notFound("Match not found");
+  try {
+    // Both owners (and the unmatcher's other tabs) drop the conversation.
+    const owners = await ownersOf(pool, [removed.dog_a, removed.dog_b]);
+    for (const userId of owners.values()) publishToUser(userId, "match:removed", { matchId });
+  } catch (err) {
+    logger.error({ err, matchId }, "unmatch notification failed");
+  }
 }

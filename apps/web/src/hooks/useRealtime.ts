@@ -40,6 +40,12 @@ function bumpMatch(data: InfiniteData<MatchesResponse> | undefined, msg: ChatMes
   return { ...data, pages };
 }
 
+/** Drop an unmatched conversation from the cached match list. */
+export function removeMatch(data: InfiniteData<MatchesResponse> | undefined, matchId: number) {
+  if (!data) return data;
+  return { ...data, pages: data.pages.map((p) => ({ ...p, matches: p.matches.filter((m) => m.id !== matchId) })) };
+}
+
 /**
  * Connects the realtime socket while logged in and folds server events into
  * the React Query cache, so every screen updates without polling.
@@ -58,6 +64,10 @@ export function useRealtime(): RealtimeSocket | null {
       queryClient.setQueryData<InfiniteData<MatchesResponse>>(keys.matches, (d) => bumpMatch(d, msg));
       if (!queryClient.getQueryData(keys.matches)) void queryClient.invalidateQueries({ queryKey: keys.matches });
     };
+    const onMatchRemoved = ({ matchId }: { matchId: number }) => {
+      queryClient.setQueryData<InfiniteData<MatchesResponse>>(keys.matches, (d) => removeMatch(d, matchId));
+      queryClient.removeQueries({ queryKey: keys.thread(matchId) });
+    };
     const onMatch = (match: MatchSummary) => {
       void queryClient.invalidateQueries({ queryKey: keys.matches });
       toast(`New match: ${match.dog.name} liked you back! 🐾`, `/matches/${match.id}`);
@@ -68,12 +78,14 @@ export function useRealtime(): RealtimeSocket | null {
       s = sock;
       sock.on("message:new", onMessage);
       sock.on("match:new", onMatch);
+      sock.on("match:removed", onMatchRemoved);
       setSocket(sock);
     });
     return () => {
       cancelled = true;
       s?.off("message:new", onMessage);
       s?.off("match:new", onMatch);
+      s?.off("match:removed", onMatchRemoved);
     };
   }, [me]);
 

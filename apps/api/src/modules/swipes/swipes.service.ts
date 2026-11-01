@@ -5,6 +5,7 @@ import { assertCanMatch, lockDog } from "../usage.js";
 import { getMatchFor, insertMessage, toMatchSummary } from "../matches/matches.service.js";
 import { ownersOf, publishToUser } from "../../realtime/publisher.js";
 import { pool } from "../../db/pool.js";
+import { logger } from "../../logger.js";
 
 const OPENERS = [
   "Woof! You had me at hello. 🐾",
@@ -69,7 +70,12 @@ export async function swipe(meId: number, plan: PlanId, targetId: number, liked:
   });
 
   const match: MatchSummary | null = result.mine ? toMatchSummary(result.mine) : null;
-  if (result.isNew && result.matchId) void notifyPartner(result.matchId, targetId);
+  if (result.isNew && result.matchId) {
+    // Fire-and-forget, but never unhandled: a rejected promise here would
+    // crash the process. The match is committed either way.
+    const matchId = result.matchId;
+    notifyPartner(matchId, targetId).catch((err) => logger.error({ err, matchId }, "match notification failed"));
+  }
   return { matched: match != null, match };
 }
 

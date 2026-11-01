@@ -106,4 +106,41 @@ describe("realtime", () => {
     socketOutsider.emit("typing", { matchId });
     await expect(leaked).rejects.toThrow("timed out");
   });
+
+  it("unmatch tells both owners and stops the typing relay", async () => {
+    const a = await signup();
+    const b = await signup();
+    const matchId = await mutualMatch(a, b);
+    const socketA = await open(a.token);
+    const socketB = await open(b.token);
+
+    // the cache-free membership check must see the match before and not after
+    const before = next(socketB, "typing");
+    socketA.emit("typing", { matchId });
+    await before;
+
+    const removedForA = next(socketA, "match:removed");
+    const removedForB = next(socketB, "match:removed");
+    await api().delete(`/api/matches/${matchId}`).set(bearer(a)).expect(204);
+    expect(await removedForA).toEqual({ matchId });
+    expect(await removedForB).toEqual({ matchId });
+
+    await new Promise((r) => setTimeout(r, 1100)); // past the per-socket typing throttle
+    const after = next(socketB, "typing", 500);
+    socketA.emit("typing", { matchId });
+    await expect(after).rejects.toThrow("timed out");
+  });
+
+  it("ignores typing floods faster than the client ever sends", async () => {
+    const a = await signup();
+    const b = await signup();
+    const matchId = await mutualMatch(a, b);
+    const socketA = await open(a.token);
+    const socketB = await open(b.token);
+    let received = 0;
+    socketB.on("typing", () => (received += 1));
+    for (let i = 0; i < 20; i++) socketA.emit("typing", { matchId });
+    await new Promise((r) => setTimeout(r, 500));
+    expect(received).toBe(1);
+  });
 });

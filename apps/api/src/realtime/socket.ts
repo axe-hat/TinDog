@@ -13,9 +13,12 @@ import { userRoom } from "./publisher.js";
 interface SocketData {
   userId: number;
   dogId: number;
-  /** matchId -> the partner's user id (null for demo dogs), cached after the first check. */
-  matches: Map<number, number | null>;
+  /** matchId -> when this socket last relayed typing for it (ms), to drop floods. */
+  typingAt: Map<number, number>;
 }
+
+/** Clients send typing at most every 2 s; anything faster is ignored. */
+const TYPING_MIN_INTERVAL_MS = 1000;
 
 export type IoServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 
@@ -32,7 +35,7 @@ export function attachSocketServer(httpServer: HttpServer): IoServer {
     try {
       const token = String(socket.handshake.auth?.token ?? "");
       const claims = verifyAccessToken(token);
-      socket.data = { userId: Number(claims.sub), dogId: claims.dog, matches: new Map() };
+      socket.data = { userId: Number(claims.sub), dogId: claims.dog, typingAt: new Map() };
       next();
     } catch {
       next(new Error("unauthorized"));
@@ -45,19 +48,20 @@ export function attachSocketServer(httpServer: HttpServer): IoServer {
 
     socket.on("typing", async ({ matchId }) => {
       if (!Number.isSafeInteger(matchId)) return;
-      const { dogId, matches } = socket.data;
+      const { dogId, typingAt } = socket.data;
+      const now = Date.now();
+      if (now - (typingAt.get(matchId) ?? 0) < TYPING_MIN_INTERVAL_MS) return;
+      typingAt.set(matchId, now);
       try {
-        if (!matches.has(matchId)) {
-          const { rows } = await pool.query<{ partner_user: number | null }>(
-            `SELECT o.user_id AS partner_user FROM matches m
-               JOIN dogs o ON o.id = CASE WHEN m.dog_a = $2 THEN m.dog_b ELSE m.dog_a END
-              WHERE m.id = $1 AND (m.dog_a = $2 OR m.dog_b = $2)`,
-            [matchId, dogId],
-          );
-          if (!rows[0]) return; // not a member of this match
-          matches.set(matchId, rows[0].partner_user);
-        }
-        const partner = matches.get(matchId);
+        // Checked on every event (an indexed lookup, at most once a second):
+        // a cached answer would keep relaying typing after an unmatch.
+        const { rows } = await pool.query<{ partner_user: number | null }>(
+          `SELECT o.user_id AS partner_user FROM matches m
+             JOIN dogs o ON o.id = CASE WHEN m.dog_a = $2 THEN m.dog_b ELSE m.dog_a END
+            WHERE m.id = $1 AND (m.dog_a = $2 OR m.dog_b = $2)`,
+          [matchId, dogId],
+        );
+        const partner = rows[0]?.partner_user; // no row: not (or no longer) a member
         if (partner) io.to(userRoom(partner)).emit("typing", { matchId, dogId });
       } catch (err) {
         logger.warn({ err }, "typing relay failed");
