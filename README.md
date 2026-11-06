@@ -106,7 +106,7 @@ typed on both ends, so a renamed field or event is a compile error rather than a
 
 ## 🚀 Running it
 
-**Prerequisites:** Node.js 22.12+ (24 LTS recommended) and Docker.
+**Prerequisites:** Node.js 22.18+ (24 LTS recommended) and Docker.
 
 ### Option A — the whole stack in containers
 
