@@ -18,16 +18,18 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
-    rollupOptions: {
+    // Vite 8 bundles with Rolldown: rollupOptions and manualChunks are
+    // deprecated in favour of rolldownOptions and codeSplitting groups.
+    rolldownOptions: {
       output: {
         // Long-lived vendor chunks cache across deploys; app code changes more often.
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return "react";
-          if (id.includes("@tanstack")) return "query";
-          if (/socket\.io|engine\.io/.test(id)) return "realtime";
-          if (/[\\/]zod[\\/]/.test(id)) return "zod";
-          return undefined;
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
+            { name: "query", test: /[\\/]node_modules[\\/]@tanstack[\\/]/ },
+            { name: "realtime", test: /[\\/]node_modules[\\/](socket\.io[^\\/]*|engine\.io[^\\/]*)[\\/]/ },
+            { name: "zod", test: /[\\/]node_modules[\\/]zod[\\/]/ },
+          ],
         },
       },
     },
