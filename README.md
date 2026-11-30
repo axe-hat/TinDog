@@ -44,7 +44,7 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| Web | React 19, TypeScript, Vite 7, React Router 7, TanStack Query, Socket.IO client, Bootstrap 5 |
+| Web | React 19, TypeScript, Vite 8, React Router 8, TanStack Query, Socket.IO client, Bootstrap 5 |
 | API | Node 24, Express 5, Socket.IO (Redis adapter), zod, pino, Prometheus metrics, OpenAPI 3.1 |
 | Data | PostgreSQL 16 (SQL migrations, keyset pagination), Redis 7 |
 | Jobs | BullMQ worker process (demo replies, nightly token cleanup) |
@@ -106,7 +106,7 @@ typed on both ends, so a renamed field or event is a compile error rather than a
 
 ## 🚀 Running it
 
-**Prerequisites:** Node.js 22.18+ (24 LTS recommended) and Docker.
+**Prerequisites:** Node.js 22.22+ (24 LTS recommended) and Docker.
 
 ### Option A — the whole stack in containers
 
