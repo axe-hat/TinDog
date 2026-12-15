@@ -1,6 +1,6 @@
 {
   "name": "@tindog/api",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "TinDog API + background worker - Express 5, PostgreSQL, Redis, Socket.IO, BullMQ.",
   "type": "module",
@@ -13,13 +13,14 @@
     "db:migrate": "tsx src/db/cli.ts migrate",
     "db:seed": "tsx src/db/cli.ts seed",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1142.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
-    "@tindog/shared": "3.0.0",
+    "@tindog/shared": "3.1.0",
     "bullmq": "^6.7.14",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",

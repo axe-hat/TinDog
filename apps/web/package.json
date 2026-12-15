@@ -1,6 +1,6 @@
 {
   "name": "@tindog/web",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "description": "TinDog web client - landing site + realtime swipe/match/chat app.",
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.0",
-    "@tindog/shared": "3.0.0",
+    "@tindog/shared": "3.1.0",
     "bootstrap": "^5.3.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

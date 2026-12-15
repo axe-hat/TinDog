@@ -1,6 +1,6 @@
 {
   "name": "@tindog/shared",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Contracts shared by the TinDog API and web client: zod schemas, DTO types, plans, socket events.",
   "type": "module",

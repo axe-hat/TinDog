@@ -39,6 +39,25 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Smoke-test the built server and worker
+        working-directory: apps/api
+        env:
+          NODE_ENV: production
+          PORT: "4300"
+          DATABASE_URL: postgres://tindog:tindog@localhost:5432/tindog_smoke
+          REDIS_URL: redis://localhost:6379/2
+          JWT_ACCESS_SECRET: ci-smoke-secret-that-is-at-least-32-chars
+          STORAGE_DRIVER: local
+          LOCAL_UPLOAD_DIR: /tmp/tindog-uploads
+          DEMO_REPLY_DELAY_MS: "200"
+          LOG_LEVEL: warn
+        run: |
+          PGPASSWORD=tindog psql -h localhost -U tindog -d tindog_test -c "CREATE DATABASE tindog_smoke"
+          node dist/db/cli.js seed
+          node dist/server.js > /tmp/server.log 2>&1 &
+          node dist/worker.js > /tmp/worker.log 2>&1 &
+          for i in $(seq 1 50); do curl -fs http://localhost:4300/healthz >/dev/null && break; sleep 0.2; done
+          npm run smoke -- http://localhost:4300 || { cat /tmp/server.log /tmp/worker.log; exit 1; }
 
   docker:
     runs-on: ubuntu-latest

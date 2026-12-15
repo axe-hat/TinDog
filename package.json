@@ -1,6 +1,6 @@
 {
   "name": "tindog",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "TinDog - a horizontally scalable dating platform for dogs (React + Express + PostgreSQL + Redis + Socket.IO).",
   "workspaces": [

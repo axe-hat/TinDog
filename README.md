@@ -144,6 +144,12 @@ the daily quota, refresh-token replay revoking the whole session family, failed-
 once, radius filtering with real city coordinates, upload type sniffing, and realtime delivery,
 including typing events that must not leak to other users. CI runs the same suite on every push.
 
+`npm run smoke --workspace @tindog/api -- http://localhost:4300` checks a running deployment end
+to end: health and readiness, the served web app and its security headers, signup, login and
+refresh, a WebSocket session, a match with a demo dog, a message answered by the background worker
+and delivered over the socket, and unmatch. CI runs it against the built server and worker after
+every build.
+
 ## 🔌 API
 
 Interactive docs are served by the API at **`/api/docs`** (Swagger UI) and **`/api/openapi.json`**.
